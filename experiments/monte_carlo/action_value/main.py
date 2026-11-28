@@ -8,8 +8,8 @@ from tqdm import tqdm
 def main():
     gamma = 0.9
     alpha = 0.1
-    epsilon = 0.1
-    episodes = 100
+    epsilon = 0.7
+    episodes = 50000
 
     env = Othello()
     agent = McActionValueAgent(
@@ -47,6 +47,10 @@ def main():
             legal_actions=legal_actions,
             q_limit=1.0
         )
+
+    for i in agent.action_cnts.values():
+        print(i)
+        
 
 if __name__ == "__main__":
     main()
