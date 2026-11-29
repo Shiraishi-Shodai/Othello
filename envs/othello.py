@@ -66,7 +66,7 @@ class Othello:
     def reward(self, next_state, done):
         # ゲーム進行中
         if not done:
-            return 0
+            return PROGRESS
 
         # next_stateでは視点が入れ替わっているため、
         # [0]が次に行動するプレイヤー、[1]が直前に行動したプレイヤー
@@ -75,14 +75,14 @@ class Othello:
 
         # 引き分け
         if agent_cells == opponent_cells:
-            return 0
+            return DRAW
         
         # 勝ち
         if agent_cells > opponent_cells:
-            return 1
+            return WIN
         
         # 負け
-        return -1
+        return LOSE
 
     def is_done(self, next_state):
         # 終了条件1: 盤面がすべて埋まった

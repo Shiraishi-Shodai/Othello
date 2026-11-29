@@ -29,3 +29,7 @@ def valid_gamma(gamma):
 def valid_alpha(alpha):
     if (0 > alpha or alpha > 1) or not math.isfinite(alpha):
         raise ValueError("alphaには0~1の値を設定してください。")
+
+def get_winner(end_reward, end_player, result_dict):
+    pass
+        

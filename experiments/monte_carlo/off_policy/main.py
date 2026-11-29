@@ -6,10 +6,10 @@ from common.render import *
 from tqdm import tqdm
 
 def main():
-    gamma = 0.9
+    gamma = 1
     alpha = 0.1
     epsilon = 1.0
-    episodes = 10000
+    episodes = 1000
 
     env = Othello()
     agent = McOffPolicyAgent(

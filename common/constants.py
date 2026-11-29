@@ -13,3 +13,7 @@ PASS_ACTION = 64
 BOARD_DTYPE = np.dtype(np.int8)
 BLACK = 0
 WHITE = 1
+WIN   = 1
+DRAW  = 0
+LOSE  = -1
+PROGRESS = 0
