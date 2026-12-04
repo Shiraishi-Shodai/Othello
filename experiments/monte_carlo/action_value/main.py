@@ -9,7 +9,7 @@ def main():
     gamma = 0.9
     alpha = 0.1
     epsilon = 0.7
-    episodes = 50000
+    episodes = 10000
 
     env = Othello()
     agent = McActionValueAgent(
@@ -17,6 +17,8 @@ def main():
         alpha=alpha,
         epsilon=epsilon
     )
+    
+    save_weight_path = rf"{os.path.dirname(__file__)}\policy.pkl"
     
     for episode in tqdm(
                     range(episodes),
@@ -36,20 +38,19 @@ def main():
             
             state = next_state
     
-    for data in agent.memory:
-        state, action, reward, current_player, legal_actions = data
-        render_q(
-            state=state,
-            Q=agent.Q,
-            action_cnts=agent.action_cnts,
-            state_cnts=agent.state_cnts,
-            current_player=current_player,
-            legal_actions=legal_actions,
-            q_limit=1.0
-        )
-
-    for i in agent.action_cnts.values():
-        print(i)
+    agent.save(save_weight_path)
+    
+    # for data in agent.memory:
+    #     state, action, reward, current_player, legal_actions = data
+    #     render_q(
+    #         state=state,
+    #         Q=agent.Q,
+    #         action_cnts=agent.action_cnts,
+    #         state_cnts=agent.state_cnts,
+    #         current_player=current_player,
+    #         legal_actions=legal_actions,
+    #         q_limit=1.0
+    #     )
         
 
 if __name__ == "__main__":

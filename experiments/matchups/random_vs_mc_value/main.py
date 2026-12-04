@@ -11,43 +11,38 @@ def main():
     random_agent = McStateValueAgent()
     mc_agent     = McActionValueAgent()
     match_num    = 1
+    agents       = [random_agent, mc_agent]
+    result_dict  = dict.fromkeys(agents, 0)
+    advance      = 1
     
-    players     = [random_agent, mc_agent]
-    p           = [0.5, 0.5]
-    result_dict   = dict.fromkeys(players, 0)
-    player_idx  = np.random.choice(np.arange(2), p=p)
-    player      = players[player_idx]
-    
-    print(result_dict)
-    # for m in range(match_num):
-    #     state = env.reset()
-    #     random_agent.reset()
-    #     mc_agent.reset()
-    #     player_idx  = np.random.choice(np.arange(2), p=p)
-
-    #     while True:
+    for m in range(match_num):
+        state = env.reset()
+        random_agent.reset()
+        mc_agent.reset()
+        
+        # 先攻後攻を交互に交代
+        advance = 1 - advance
+        agent_idx = advance
+        
+        while True:
+            agent = agents[agent_idx]
+            # 合法手計算
+            legal_actions = env.compute_legal_actions(state)
+            # 行動選択
+            action        = agent.get_action()
+            # 着手
+            next_state, reward, done, current_player = env.step(action, legal_actions)
             
-    #         player = players[player_idx]
-    #         # 合法手計算
-    #         legal_actions = env.compute_legal_actions(state)
-    #         # 行動選択
-    #         action        = player.get_action()
-    #         # 着手
-    #         next_state, reward, done, current_player = env.step(action, legal_actions)
-            
-    #         if done:
-    #             if reward == DRAW:
-    #                 pass
+            if done:
+                if reward == DRAW:
+                    break
                 
-    #             # 勝利数をカウントアップ
-    #             result_dict[player] += 1
-    #             break
+                # 勝利数をカウントアップ
+                result_dict[agent] += 1
+                break
             
-    #         # プレイヤー交代
-    #         player_idx = 1 - player_idx
-
-    # for k, v in result_dict.items():
-    #     print(type(k).__name__, v)
+            # プレイヤー交代
+            agent_idx = 1 - agent_idx
     
 if __name__ == "__main__":
     main()

@@ -19,7 +19,7 @@ def get_state_key(state):
         raise ValueError(f"shapeが異なります。shape : {state.shape}")
     
     # stateのメモリ配置がスライスや転置等でずれていた場合は隣り合うように変換する
-    return np.ascontiguousarray(state).tobytes()
+    return np.ascontiguousarray(state, dtype=BOARD_DTYPE).tobytes()
 
 
 def valid_gamma(gamma):

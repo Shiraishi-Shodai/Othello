@@ -3,6 +3,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import math
 from collections import defaultdict
 from common.utils import *
+import pickle
 
 def greedy_probs(Q, state_key, epsilon, legal_actions):
     # pi : 合法手のみを対象とした方策を動的に生成するため、引数にpiを受け取る
@@ -82,3 +83,11 @@ class McActionValueAgent:
             # →エピソードを繰り返したとき、後続のエピソードで計算された収益程重要と見せかける
             self.Q[action_key] += (G - self.Q[action_key]) * self.alpha
             self.pi[state_key] = greedy_probs(self.Q, state_key, self.epsilon, legal_actions)
+            
+    def save(self, save_weight_path):
+        with open(save_weight_path, "wb") as f:
+            pickle.dump(self.pi, f)
+    
+    def load(self, save_weight_path):
+        with open(save_weight_path, "rb") as f:
+            self.pi = pickle.load(f)
