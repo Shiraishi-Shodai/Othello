@@ -11,15 +11,18 @@ def position2id(position):
     action_row, action_col = position
     return action_row * BOARD_SIZE + action_col
 
-def get_state_key(state):
+def convert_state_key(state):
     if state.dtype != BOARD_DTYPE:
         raise ValueError(f"dtypeが異なります。dtype : {state.dtype}")
     
     if state.shape != (2, BOARD_SIZE, BOARD_SIZE):
         raise ValueError(f"shapeが異なります。shape : {state.shape}")
     
-    # stateのメモリ配置がスライスや転置等でずれていた場合は隣り合うように変換する
-    return np.ascontiguousarray(state, dtype=BOARD_DTYPE).tobytes()
+    return convert2npbytes(state)
+    
+def convert2npbytes(original):
+    # メモリ配置がスライスや転置等でずれていた場合は隣り合うように変換する
+    return np.ascontiguousarray(original, dtype=BOARD_DTYPE).tobytes()
 
 
 def valid_gamma(gamma):
@@ -33,3 +36,35 @@ def valid_alpha(alpha):
 def get_winner(end_reward, end_player, result_dict):
     pass
         
+def init_random_pi(legal_actions):
+    """合法手の数を考慮した上で方策をランダム化
+    """
+    if not legal_actions:
+        raise ValueError("パスも含めた合法手が存在しません。")
+
+    random_prob      = 1.0 / len(legal_actions)  # 合法手の各行動パターンを取りえる確率
+    random_pi = {legal_action : random_prob for legal_action in legal_actions}
+    
+    return random_pi
+
+def argmax(xs):
+    idxes = [i for i, x in enumerate(xs) if x == max(xs)]
+    if len(idxes) == 1:
+        return idxes[0]
+    elif len(idxes) == 0:
+        return np.random.choice(len(xs)).item()
+
+    selected = np.random.choice(idxes).item()
+    return selected
+
+
+def greedy_policy(Q, state, epsilon=0, legal_actions=[65]):
+    if not legal_actions:
+        raise ValueError("パスも含めた合法手が存在しません。")
+    
+    qs = [Q[(state, action)] for action in legal_actions]
+    max_action = legal_actions[argmax(qs)]  # OR np.argmax(qs)
+    base_prob = epsilon / len(legal_actions)
+    action_probs = {action: base_prob for action in legal_actions}  #{0: ε/4, 1: ε/4, 2: ε/4, 3: ε/4}
+    action_probs[max_action] += (1 - epsilon)
+    return action_probs

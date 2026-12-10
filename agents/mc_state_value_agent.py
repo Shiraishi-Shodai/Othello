@@ -28,7 +28,7 @@ class McStateValueAgent:
         return random_pi
 
     def get_action(self, state, legal_actions):
-        state_key        = get_state_key(state)
+        state_key        = convert_state_key(state)
         if state_key not in self.pi:
             self.pi[state_key] = self.remake_pi(legal_actions)
 
@@ -48,7 +48,7 @@ class McStateValueAgent:
         G = 0
         for data in reversed(self.memory):
             state, action, reward, _ = data
-            state_key = get_state_key(state)
+            state_key = convert_state_key(state)
             # ステップごとにプレイヤーが入れ替わるから符号はマイナスにする
             G = reward - self.gamma * G
             self.cnts[state_key] += 1

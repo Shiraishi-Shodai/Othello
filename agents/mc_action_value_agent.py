@@ -45,7 +45,7 @@ class McActionValueAgent:
         return random_action_probs
     
     def get_action(self, state, legal_actions):
-        state_key = get_state_key(state)
+        state_key = convert_state_key(state)
         
         # 方策は動的に生成するため、初めて扱うstateが入力されたときはランダムに方策を初期化する
         if not self.pi[state_key]:
@@ -57,7 +57,7 @@ class McActionValueAgent:
         return np.random.choice(actions, p=action_probs)
 
     def add(self, state, action, reward, current_player, legal_actions):
-        state_key = get_state_key(state)
+        state_key = convert_state_key(state)
         # ある状態における訪問回数をカウント
         self.state_cnts[state_key] += 1
         # ある状態におけるある行動を取った際の訪問回数をカウント
@@ -71,7 +71,7 @@ class McActionValueAgent:
         G = 0
         for data in reversed(self.memory):
             state, action, reward, current_player, legal_actions = data
-            state_key = get_state_key(state)
+            state_key = convert_state_key(state)
             # 収益 = 割引率付き報酬和
             # 近い将来の報酬ほど重要に見せる(1つのエピソード内の)
             G = reward + self.gamma * G

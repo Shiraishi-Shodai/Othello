@@ -3,7 +3,7 @@ import numpy as np
 import sys, os
 sys.path.append(os.path.join(os.path.dirname(__file__), "../"))
 from common.constants import *
-from common.utils import get_state_key
+from common.utils import convert_state_key
 from common.render import render_q
 
 
@@ -34,7 +34,7 @@ def test_normal_actions():
 
     current_player = BLACK
 
-    state_key = get_state_key(state)
+    state_key = convert_state_key(state)
 
     # ----------------------------
     # 2. 合法手
@@ -108,7 +108,7 @@ def test_pass_action():
 
     current_player = BLACK
 
-    state_key = get_state_key(state)
+    state_key = convert_state_key(state)
 
     # ----------------------------
     # 2. 合法手
@@ -165,7 +165,7 @@ def test_pass_unvisited():
 
     current_player = BLACK
 
-    state_key = get_state_key(state)
+    state_key = convert_state_key(state)
 
     legal_actions = [64]
 

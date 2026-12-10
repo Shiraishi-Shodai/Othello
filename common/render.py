@@ -2,7 +2,7 @@ from matplotlib import pyplot as plt
 import numpy as np
 import japanize_matplotlib
 import matplotlib.patches as patches
-from common.utils import get_state_key
+from common.utils import convert_state_key
 from common.constants import *
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.cm import ScalarMappable
@@ -16,7 +16,7 @@ def render_v(state, V, cnts, current_player):
     agent.cnts から訪問回数を取得する。
     盤面の横に状態価値と訪問回数を表示する。
     """
-    state_key = get_state_key(state)
+    state_key = convert_state_key(state)
     board = state[0] - state[1]
     agent_cells = np.sum(state[0]).item()
     opponent_cells = np.sum(state[1]).item()
@@ -221,7 +221,7 @@ def render_q(
     if q_limit <= 0:
         raise ValueError("q_limit は0より大きい値を指定してください。")
 
-    state_key = get_state_key(state)
+    state_key = convert_state_key(state)
 
     board = state[0] - state[1]
 

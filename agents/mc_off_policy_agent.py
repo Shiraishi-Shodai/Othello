@@ -3,6 +3,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import math
 from collections import defaultdict
 from common.utils import *
+import pickle
 
 def greedy_probs(Q, state_key, epsilon, legal_actions):
     # pi : 合法手のみを対象とした方策を動的に生成するため、引数にpiを受け取る
@@ -44,22 +45,27 @@ class McOffPolicyAgent:
         
         return random_action_probs
     
-    def get_action(self, state, legal_actions):
-        state_key = get_state_key(state)
+    def get_action(self, state, legal_actions, train=True):
+        state_key = convert_state_key(state)
+        pi = None
         
         # 方策は動的に生成するため、初めて扱うstateが入力されたときはランダムに方策を初期化する
         if not self.pi[state_key]:
             self.pi[state_key] = self.remake_pi(legal_actions)
             self.b[state_key] = self.remake_pi(legal_actions)
-        # pi = self.pi[state_key]
-        pi = self.b[state_key]
+        
+        if train:
+            pi = self.b[state_key]
+        else:
+            pi = self.pi[state_key]
+        
         actions = list(pi.keys())
         action_probs = list(pi.values())
         
         return np.random.choice(actions, p=action_probs)
 
     def add(self, state, action, reward, current_player, legal_actions):
-        state_key = get_state_key(state)
+        state_key = convert_state_key(state)
         # ある状態における訪問回数をカウント
         self.state_cnts[state_key] += 1
         # ある状態におけるある行動を取った際の訪問回数をカウント
@@ -74,7 +80,7 @@ class McOffPolicyAgent:
         rho = 1
         for data in reversed(self.memory):
             state, action, reward, current_player, legal_actions = data
-            state_key = get_state_key(state)
+            state_key = convert_state_key(state)
             action_key = (state_key, action)
             # 収益 = 割引率付き報酬和
             # 近い将来の報酬ほど重要に見せる(1つのエピソード内の)
@@ -84,3 +90,12 @@ class McOffPolicyAgent:
             
             self.pi[state_key] = greedy_probs(self.Q, state_key, epsilon=0, legal_actions=legal_actions)
             self.b[state_key]  = greedy_probs(self.Q, state_key, epsilon=self.epsilon, legal_actions=legal_actions)
+
+
+    def save(self, save_weight_path):
+        with open(save_weight_path, "wb") as f:
+            pickle.dump(self.pi, f)
+    
+    def load(self, save_weight_path):
+        with open(save_weight_path, "rb") as f:
+            self.pi = pickle.load(f)
