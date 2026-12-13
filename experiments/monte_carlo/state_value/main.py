@@ -6,7 +6,7 @@ from common.constants import *
 from common.utils import *
 from common.render import render_v
 from tqdm import tqdm
-from envs.othello import Othello
+from envs.othello_numpy import Othello
 from agents.mc_state_value_agent import McStateValueAgent
 
 def main():

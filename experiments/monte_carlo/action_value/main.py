@@ -1,6 +1,6 @@
 import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../"))
-from envs.othello import Othello
+from envs.othello_numpy import Othello
 from agents.mc_action_value_agent import McActionValueAgent
 from common.render import *
 from tqdm import tqdm

@@ -1,5 +1,6 @@
 import math
 from common.constants import *
+import torch
 
 def id2position(id):
     row = id // BOARD_SIZE
@@ -68,3 +69,6 @@ def greedy_policy(Q, state, epsilon=0, legal_actions=[65]):
     action_probs = {action: base_prob for action in legal_actions}  #{0: ε/4, 1: ε/4, 2: ε/4, 3: ε/4}
     action_probs[max_action] += (1 - epsilon)
     return action_probs
+
+def get_device():
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")

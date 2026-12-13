@@ -1,6 +1,6 @@
 import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../"))
-from envs.othello import Othello
+from envs.othello_numpy import Othello
 from agents.mc_off_policy_agent import McOffPolicyAgent
 from common.render import *
 from tqdm import tqdm

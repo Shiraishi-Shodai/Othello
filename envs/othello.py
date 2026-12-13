@@ -1,4 +1,4 @@
-import numpy as np
+import torch
 from common.constants import *
 from common.utils import *
 
@@ -15,20 +15,21 @@ class Othello:
     ]    
         
     def __init__(self):
+        self.device = get_device()
         # 盤面の初期化
-        self.state = np.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE)
+        self.state = torch.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE, device=self.device)
         self.state[0, 3, 4] = OWN_CELL
         self.state[0, 4, 3] = OWN_CELL
         self.state[1, 3, 3] = OWN_CELL
         self.state[1, 4, 4] = OWN_CELL
         
-        self.start_state = self.state.copy()
-        self.agent_state = self.state.copy()
+        self.start_state = self.state.detach().clone()
+        self.agent_state = self.state.detach().clone()
         
         self.current_player = BLACK
         
     def reset(self):
-        self.agent_state = self.start_state.copy()
+        self.agent_state = self.start_state.detach().clone()
         self.current_player = BLACK
         return self.agent_state
 
@@ -36,7 +37,7 @@ class Othello:
         pass
     
     def change_player(self, next_state):
-        next_state = next_state[::-1].copy()
+        next_state = next_state[::-1].detach().clone()
         self.current_player = 1 - self.current_player
         return next_state
         
@@ -71,8 +72,8 @@ class Othello:
 
         # next_stateでは視点が入れ替わっているため、
         # [0]が次に行動するプレイヤー、[1]が直前に行動したプレイヤー
-        opponent_cells = np.sum(next_state[0]).item()
-        agent_cells  = np.sum(next_state[1]).item()
+        opponent_cells = torch.sum(next_state[0]).item()
+        agent_cells  = torch.sum(next_state[1]).item()
 
         # 引き分け
         if agent_cells == opponent_cells:
@@ -87,8 +88,8 @@ class Othello:
 
     def is_done(self, next_state):
         # 終了条件1: 盤面がすべて埋まった
-        sum_board = np.sum(next_state, axis=0)
-        if np.all(sum_board == OWN_CELL).item():
+        sum_board = torch.sum(next_state, dim=0)
+        if torch.all(sum_board == OWN_CELL).item():
             return True
         
         # 終了条件2: 2人も合法手が存在しない
@@ -128,7 +129,7 @@ class Othello:
         return legal_actions
     
     def flip(self, state, action):
-        next_state = state.copy()
+        next_state = state.detach().clone()
         # 反転可能な石がない
         flippable_all_positions = self._calc_flippable_positions(state, action)
         if not len(flippable_all_positions):
@@ -152,10 +153,10 @@ class Othello:
         return True
     
     def _get_blank_actions(self, state):
-        occupied      = state.sum(axis=0)
+        occupied      = torch.sum(state, dim=0)
         blank_actions = occupied == BLANK_CELL
         blank_actions = blank_actions.flatten()
-        blank_actions = np.where(blank_actions)[0].tolist()
+        blank_actions = torch.where(blank_actions)[0].tolist()
         return blank_actions
 
     def _is_flippable(self, state, action):
@@ -204,5 +205,5 @@ class Othello:
         if not flippable_all_positions:
             return flippable_all_positions
         
-        flippable_all_positions = np.array(flippable_all_positions, dtype=BOARD_DTYPE).reshape(-1, 2)
+        flippable_all_positions = torch.tensor(flippable_all_positions, dtype=BOARD_DTYPE, device=self.device).reshape(-1, 2)
         return flippable_all_positions

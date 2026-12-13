@@ -2,7 +2,7 @@ import numpy as np
 import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), r"..\.."))
 from agents.sarsa_off_policy_agent import SarsaOffPolicyAgent
-from envs.othello import Othello
+from envs.othello_numpy import Othello
 from common.render import *
 from tqdm import tqdm
 from matplotlib import pyplot as plt

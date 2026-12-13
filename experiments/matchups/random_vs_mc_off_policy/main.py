@@ -2,7 +2,7 @@ import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../"))
 from agents.mc_state_value_agent import McStateValueAgent
 from agents.mc_off_policy_agent import McOffPolicyAgent
-from envs.othello import Othello
+from envs.othello_numpy import Othello
 import numpy as np
 from common.constants import *
 from tqdm import tqdm
