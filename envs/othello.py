@@ -29,6 +29,7 @@ class Othello:
         
     def reset(self):
         self.agent_state = self.start_state.copy()
+        self.current_player = BLACK
         return self.agent_state
 
     def states(self):
@@ -101,10 +102,10 @@ class Othello:
 
     def step(self, action, legal_actions):
         state = self.agent_state
+        current_player = self.current_player
         next_state = self.next_state(state, action, legal_actions)
         done = self.is_done(next_state)
         reward = self.reward(next_state, done)
-        current_player = self.current_player
 
         self.agent_state = next_state
         

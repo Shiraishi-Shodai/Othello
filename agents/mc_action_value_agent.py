@@ -44,7 +44,7 @@ class McActionValueAgent:
         
         return random_action_probs
     
-    def get_action(self, state, legal_actions):
+    def get_action(self, state, legal_actions, train=True):
         state_key = convert_state_key(state)
         
         # 方策は動的に生成するため、初めて扱うstateが入力されたときはランダムに方策を初期化する

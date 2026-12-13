@@ -27,7 +27,7 @@ class McStateValueAgent:
         
         return random_pi
 
-    def get_action(self, state, legal_actions):
+    def get_action(self, state, legal_actions, train=True):
         state_key        = convert_state_key(state)
         if state_key not in self.pi:
             self.pi[state_key] = self.remake_pi(legal_actions)

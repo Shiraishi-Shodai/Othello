@@ -11,29 +11,30 @@ def main():
     env          = Othello()
     random_agent = McStateValueAgent()
     sarsa_agent  = SarsaOffPolicyAgent()
-    match_num    = 1000
+    match_num    = 100
     agents       = [random_agent, sarsa_agent]
     result_dict  = dict.fromkeys(agents, 0)
     advance      = 0
     
     sarsa_agent.load(fr"./experiments/sarsa/policy.pkl")
     
-    for m in tqdm(range(match_num),
-                  desc="matching nowz!"):
+    # for m in tqdm(range(match_num),
+    #               desc="matching nowz!"):
+    for m in range(match_num):
         state = env.reset()
         random_agent.reset()
-        
         agent_idx = advance
-        # print(agent_idx)
+        print(f"Episode: {m + 1}")
+
         while True:
             agent = agents[agent_idx]
             # 合法手計算
             legal_actions = env.compute_legal_actions(state)
             # 行動選択
-            action        = agent.get_action(state, legal_actions)
+            action        = agent.get_action(state, legal_actions, False)
             # 着手
             next_state, reward, done, current_player = env.step(action, legal_actions)
-            
+
             if done:
                 if reward == DRAW:
                     break

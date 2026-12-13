@@ -21,9 +21,18 @@ class SarsaOffPolicyAgent:
         self.b  = defaultdict(dict)
         self.memory = deque(maxlen=2)
 
-    def get_action(self, state, legal_actions):
+    def get_action(self, state, legal_actions, train=True):
         state = convert_state_key(state)
+        action = 0
         
+        if train:
+            action = self._train_get_action(state, legal_actions)
+        else:
+            action = self._evaluate_get_action(state, legal_actions)
+        
+        return action
+    
+    def _train_get_action(self, state, legal_actions):
         if state not in self.pi.keys():
             self.pi[state] = init_random_pi(legal_actions)
         
@@ -34,6 +43,19 @@ class SarsaOffPolicyAgent:
         actions = list(action_probs.keys())
         probs   = list(action_probs.values())
 
+        return np.random.choice(actions, p=probs).item()
+    
+    def _evaluate_get_action(self, state, legal_actions):
+        if state not in self.pi.keys():
+            self.pi[state] = init_random_pi(legal_actions)
+            print(f"init pi!")
+        else:
+            print(f"It's found!!!")
+            
+        action_probs = self.pi[state]
+        actions = list(action_probs.keys())
+        probs   = list(action_probs.values())
+        
         return np.random.choice(actions, p=probs).item()
         
     def reset(self):
@@ -54,9 +76,11 @@ class SarsaOffPolicyAgent:
             rho    = 1
         else:
             next_q = self.Q[next_state, next_action]
-            rho    = self.pi[state][action] / self.b[next_state][next_action]
+            rho    = self.pi[next_state][next_action] / self.b[next_state][next_action]
 
-        target = rho * (reward + self.gamma * next_q)
+        # target = rho * (reward + self.gamma * next_q)
+        # 現在のプレイヤー視点で行動したときの行動価値を計算
+        target = rho * (reward - self.gamma * next_q)
         self.Q[state, action] += (target - self.Q[state, action]) * self.alpha
         
         self.pi[state] = greedy_policy(self.Q, state, 1, legal_actions)
