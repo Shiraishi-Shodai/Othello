@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 class Agent(ABC):
     @abstractmethod
-    def get_action(state, legal_actions):
+    def get_action(self, state, legal_actions):
         pass
     
     @abstractmethod
