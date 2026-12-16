@@ -16,14 +16,13 @@ class Othello:
         
     def __init__(self):
         # 盤面の初期化
-        self.state = np.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE)
-        self.state[0, 3, 4] = OWN_CELL
-        self.state[0, 4, 3] = OWN_CELL
-        self.state[1, 3, 3] = OWN_CELL
-        self.state[1, 4, 4] = OWN_CELL
+        self.start_state = np.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE_NUMPY)
+        self.start_state[0, 3, 4] = OWN_CELL
+        self.start_state[0, 4, 3] = OWN_CELL
+        self.start_state[1, 3, 3] = OWN_CELL
+        self.start_state[1, 4, 4] = OWN_CELL
         
-        self.start_state = self.state.copy()
-        self.agent_state = self.state.copy()
+        self.agent_state = self.start_state.copy()
         
         self.current_player = BLACK
         
@@ -204,5 +203,5 @@ class Othello:
         if not flippable_all_positions:
             return flippable_all_positions
         
-        flippable_all_positions = np.array(flippable_all_positions, dtype=BOARD_DTYPE).reshape(-1, 2)
+        flippable_all_positions = np.array(flippable_all_positions, dtype=BOARD_DTYPE_NUMPY).reshape(-1, 2)
         return flippable_all_positions

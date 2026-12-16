@@ -4,12 +4,10 @@ from common.utils import get_device
 from common.constants import *
 
 device = get_device()
-a = torch.arange(10, device=device, dtype=torch.int8)
-b = a.detach().clone()
+a = torch.arange(24, device=device, dtype=torch.long).reshape(2, 3, 4)
+b = torch.flip(a, dims=[0]).detach().clone()
 
-print(a.device)
-print(b.device)
-print(a is b)
-print(a == b)
+b[0, 0, 0] = 100
 
-print(torch.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE, device=device))
+print(a)
+print(b)

@@ -17,15 +17,13 @@ class Othello:
     def __init__(self):
         self.device = get_device()
         # 盤面の初期化
-        self.state = torch.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE, device=self.device)
-        self.state[0, 3, 4] = OWN_CELL
-        self.state[0, 4, 3] = OWN_CELL
-        self.state[1, 3, 3] = OWN_CELL
-        self.state[1, 4, 4] = OWN_CELL
+        self.start_state = torch.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE, device=self.device)
+        self.start_state[0, 3, 4] = OWN_CELL
+        self.start_state[0, 4, 3] = OWN_CELL
+        self.start_state[1, 3, 3] = OWN_CELL
+        self.start_state[1, 4, 4] = OWN_CELL
         
-        self.start_state = self.state.detach().clone()
-        self.agent_state = self.state.detach().clone()
-        
+        self.agent_state = self.start_state.detach().clone()
         self.current_player = BLACK
         
     def reset(self):
@@ -37,7 +35,7 @@ class Othello:
         pass
     
     def change_player(self, next_state):
-        next_state = next_state[::-1].detach().clone()
+        next_state = torch.flip(next_state, dims=[0]).detach().clone()
         self.current_player = 1 - self.current_player
         return next_state
         
@@ -94,7 +92,7 @@ class Othello:
         
         # 終了条件2: 2人も合法手が存在しない
         agent_legal_actions = self.compute_legal_actions(next_state)
-        opponent_legal_actions = self.compute_legal_actions(next_state[::-1])
+        opponent_legal_actions = self.compute_legal_actions(torch.flip(next_state, dims=[0]))
         if agent_legal_actions == [PASS_ACTION] and opponent_legal_actions == [PASS_ACTION]:
             return True
         
