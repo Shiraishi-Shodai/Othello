@@ -12,6 +12,7 @@ ACTION_SIZE = 65
 PASS_ACTION = 64
 # BOARD_DTYPE = np.dtype(np.int8)
 BOARD_DTYPE = torch.long
+MODEL_DTYPE = torch.float32
 BOARD_DTYPE_NUMPY = np.int8
 BLACK = 0
 WHITE = 1

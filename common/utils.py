@@ -1,6 +1,7 @@
 import math
-from common.constants import *
+from constants import *
 import torch
+from typing import NamedTuple
 
 def id2position(id):
     row = id // BOARD_SIZE
@@ -72,3 +73,34 @@ def greedy_policy(Q, state, epsilon=0, legal_actions=[65]):
 
 def get_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def one_hot(x, device):
+    out = torch.zeros(ACTION_SIZE, dtype=MODEL_DTYPE, device=device)
+    out[x] = 1
+    return out
+
+def mask_q(qs, mask):
+    return qs.masked_fill(mask, float(0))
+
+
+class ReplaySample(NamedTuple):
+    state               : torch.Tensor
+    action              : int
+    reward              : float
+    legal_actions       : list[int]
+    next_state          : torch.Tensor
+    next_legal_actions  : list[int]
+    done                : bool
+    
+
+xs = [[0, 1], [3, 4]]
+mask = convert_one_hot_matrix(xs, "cuda")
+value = torch.arange(2*ACTION_SIZE, device="cuda") + 1
+value = value.reshape(-1, ACTION_SIZE)
+
+masked = value.masked_fill(mask, float(0))
+print(masked)
+# print(out)
+# print(out.dtype)
+# print(out.device)

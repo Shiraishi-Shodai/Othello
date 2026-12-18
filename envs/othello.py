@@ -14,8 +14,8 @@ class Othello:
         (-1, -1)  # 左上
     ]    
         
-    def __init__(self):
-        self.device = get_device()
+    def __init__(self, device):
+        self.device = device
         # 盤面の初期化
         self.start_state = torch.zeros((2, BOARD_SIZE, BOARD_SIZE), dtype=BOARD_DTYPE, device=self.device)
         self.start_state[0, 3, 4] = OWN_CELL
@@ -30,9 +30,6 @@ class Othello:
         self.agent_state = self.start_state.detach().clone()
         self.current_player = BLACK
         return self.agent_state
-
-    def states(self):
-        pass
     
     def change_player(self, next_state):
         next_state = torch.flip(next_state, dims=[0]).detach().clone()
@@ -103,12 +100,22 @@ class Othello:
         state = self.agent_state
         current_player = self.current_player
         next_state = self.next_state(state, action, legal_actions)
+        next_legal_actions = self.compute_legal_actions(next_state)
         done = self.is_done(next_state)
         reward = self.reward(next_state, done)
 
         self.agent_state = next_state
         
-        return next_state, reward, done, current_player
+        data = ReplaySample(
+            state=state,
+            action=action,
+            reward=reward,
+            legal_actions=legal_actions,
+            next_state=next_state,
+            next_legal_actions=next_legal_actions,
+            done=done
+        )
+        return next_state, reward, next_legal_actions, current_player, done
     
     def compute_legal_actions(self, state):
         blank_actions = self._get_blank_actions(state)

@@ -3,10 +3,11 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import torch
 from torch import nn
 from common.constants import *
-from common.utils import get_device
+from common.utils import *
 from agent import Agent
 from collections import deque
 from torch.optim import Adam, SGD
+from safetensors.torch import save_file, load_file
 
 class QNet(nn.Module):
     def __init__(self, dims=(PASS_ACTION*2, 150, ACTION_SIZE), 
@@ -22,9 +23,9 @@ class QNet(nn.Module):
             x = nn.functional.relu(layer(x))
         
         return self.layers[-1](x)
-    
 
-class QNetAgent(Agent):
+
+class QNNAgent(Agent):
     def __init__(self,                        
                     gamma=0.9, 
                     alpha=0.01, 
@@ -49,56 +50,80 @@ class QNetAgent(Agent):
         if torch.randn(1,) < self.epsilon:
             return torch.randint(low=0, high=PASS_ACTION, size=(1,)).item()
         
-        qs = self.qnet(state)
-        mask = torch.zeros_like(qs, device=self.device, dtype=torch.long)
-        mask[:, torch.tensor(legal_actions, dtype=torch.long)] = 1
-        qs *= mask
+        qs    = self.qnet(state)
+        mask  = one_hot(legal_actions, device=self.device)
+        qs    = qs.masked_fill(mask, float(0))
         max_q = torch.argmax(qs).item()
         
         return max_q
     
-    def add(self, data):
-        self.buffer.append(data)
+    def add(self, replay_sample):
+        self.buffer.append(replay_sample)
         
     def get_batch(self):
-        samples     = self.buffer
-        states      = torch.stack([sample[0] for sample in samples])
-        actions     = torch.tensor([sample[1] for sample in samples])
-        rewards     = torch.tensor([sample[2] for sample in samples])
-        next_states = torch.stack([sample[3] for sample in samples])
-        done        = torch.tensor([sample[4] for sample in samples])
+        samples      = self.buffer
         
-        return states, actions, rewards, next_states, done
+        # 状態は形状が1次元またはそれ以上の形状として扱う可能性があるため柔軟に対応できるstackを使用
+        states       = torch.stack([sample.state for sample in samples])
+        next_states  = torch.stack([sample.next_state for sample in samples])
         
-    def update(self, state, action, reward, next_state, done):
+        # action, reward, doneはスカラ値であることは変わらないためTensor配列とする
+        actions      = torch.tensor([sample.action for sample in samples])
+        rewards      = torch.tensor([sample.reward for sample in samples])
+        done         = torch.tensor([sample.done for sample in samples])
+        
+        # Q値をマスクするためにQ行列と同じ形状のone-hot行列に変換したマスクを作る
+        mask         = torch.stack([one_hot(sample.legal_actions, device=self.device) for sample in samples])
+        next_mask    = torch.stack([one_hot(sample.next_legal_actions, device=self.device) for sample in samples])
+        
+        return states, actions, rewards, mask, next_states, next_mask, done
+        
+    def update(self, replay_sample):
         if len(self.buffer) < self.buffer_size:
-            self.add((state, action, reward, next_state, done))
+            self.add(replay_sample)
             return
         
-        states, actions, rewards, next_states, done = self.get_batch()
+        states, actions, rewards, mask, next_states, next_mask, done = self.get_batch()
+        
+        # stateに対するQ値の計算
         qs = self.qnet(states)
+        qs = qs.masked_fill(mask, float(0))
         qs = qs[:, actions]
         
+        # next_stateに対するQ値の計算
         next_qs = self.qnet(next_states)
+        qs = next_qs.masked_fill(next_mask, float(0))
         next_max_q = next_qs.max(dims=1)
 
-        target = reward + self.gamma * next_max_q
+        # torch.bool → torch.float32
+        done = done.to(dtype=MODEL_DTYPE)
+        # ゲーム終了した次の状態における行動価値はいつも0となるように(done - 1)を計算
+        target = rewards + (done - 1) * self.gamma * next_max_q
         
+        # 前回までの勾配グラフをリセット
         self.optimizer.zero_grad()
+        # 損失の計算
         loss = nn.MSELoss(qs, target)
+        # 逆伝搬
         loss.backward()
+        # パラメータ更新
         self.optimizer.step()
     
     def save(self, save_weight_path):
-        pass
+        save_file(self.qnet.state_dict(), save_weight_path)
     
     def load(self, save_weight_path):
-        pass
+        state_dict = load_file(save_weight_path, device=self.device)
+        self.qnet.load_state_dict(state_dict)
         
 
+# device = get_device()
+# agent = QNetAgent(epsilon=0)
+# test_data = torch.arange(2 * 8 * 8, dtype=torch.float32, device=device).reshape(1, -1)
+# legal_actions = [0, 1, 2]
+# q = agent.get_action(test_data, legal_actions)
 
-device = get_device()
-agent = QNetAgent(epsilon=0)
-test_data = torch.arange(2 * 8 * 8, dtype=torch.float32, device=device).reshape(1, -1)
-legal_actions = [0, 1, 2]
-q = agent.get_action(test_data, legal_actions)
+# a = torch.tensor([True, False, True], device=device)
+# b = a.to(torch.float32)
+# print(a)
+# print(b)
