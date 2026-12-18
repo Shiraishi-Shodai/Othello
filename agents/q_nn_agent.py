@@ -4,7 +4,7 @@ import torch
 from torch import nn
 from common.constants import *
 from common.utils import *
-from agent import Agent
+from agents.agent import Agent
 from collections import deque
 from torch.optim import Adam, SGD
 from safetensors.torch import save_file, load_file
@@ -32,27 +32,28 @@ class QNNAgent(Agent):
                     epsilon=0.1,
                     buffer_size=10000,
                     batch_size=32,
-                    q_net_dim=(PASS_ACTION*2, 150, ACTION_SIZE),
+                    q_net_dim=(BOARD_SIZE*BOARD_SIZE*2, 150, ACTION_SIZE),
                     device="cuda"):
         super().__init__()
-        self.gamma = gamma
-        self.alpha = alpha
-        self.epsilon = epsilon
-        self.device = device
+        self.gamma       = gamma
+        self.alpha       = alpha
+        self.epsilon     = epsilon
+        self.device      = device
         self.buffer_size = buffer_size
-        self.batch_size = batch_size
-        self.buffer = deque(maxlen=self.buffer_size)
+        self.batch_size  = batch_size
+        self.buffer : deque[ReplaySample] = deque(maxlen=self.buffer_size)
         
         self.qnet = QNet(dims=q_net_dim, device=self.device)
-        self.optimizer = SGD(params=self.qnet.parameters())
+        self.optimizer = Adam(params=self.qnet.parameters())
     
     def get_action(self, state, legal_actions):
         if torch.randn(1,) < self.epsilon:
-            return torch.randint(low=0, high=PASS_ACTION, size=(1,)).item()
+            random_idx = torch.randint(low=0, high=len(legal_actions), size=(1,)).item()
+            return legal_actions[random_idx]
         
         qs    = self.qnet(state)
-        mask  = one_hot(legal_actions, device=self.device)
-        qs    = qs.masked_fill(mask, float(0))
+        mask  = make_mask(legal_actions, device=self.device)
+        qs    = qs.masked_fill(mask, float("-inf"))
         max_q = torch.argmax(qs).item()
         
         return max_q
@@ -60,12 +61,15 @@ class QNNAgent(Agent):
     def add(self, replay_sample):
         self.buffer.append(replay_sample)
         
+    def reset(self):
+        self.buffer.clear()
+        
     def get_batch(self):
         samples      = self.buffer
         
         # 状態は形状が1次元またはそれ以上の形状として扱う可能性があるため柔軟に対応できるstackを使用
-        states       = torch.stack([sample.state for sample in samples])
-        next_states  = torch.stack([sample.next_state for sample in samples])
+        states       = torch.cat([sample.state for sample in samples], dim=0)
+        next_states  = torch.cat([sample.next_state for sample in samples], dim=0)
         
         # action, reward, doneはスカラ値であることは変わらないためTensor配列とする
         actions      = torch.tensor([sample.action for sample in samples])
@@ -73,8 +77,8 @@ class QNNAgent(Agent):
         done         = torch.tensor([sample.done for sample in samples])
         
         # Q値をマスクするためにQ行列と同じ形状のone-hot行列に変換したマスクを作る
-        mask         = torch.stack([one_hot(sample.legal_actions, device=self.device) for sample in samples])
-        next_mask    = torch.stack([one_hot(sample.next_legal_actions, device=self.device) for sample in samples])
+        mask         = torch.cat([make_mask(sample.legal_actions, device=self.device) for sample in samples], dim=0)
+        next_mask    = torch.cat([make_mask(sample.next_legal_actions, device=self.device) for sample in samples], dim=0)
         
         return states, actions, rewards, mask, next_states, next_mask, done
         

@@ -1,5 +1,5 @@
 import math
-from constants import *
+from common.constants import *
 import torch
 from typing import NamedTuple
 
@@ -74,16 +74,16 @@ def greedy_policy(Q, state, epsilon=0, legal_actions=[65]):
 def get_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+def make_mask(x, device):
+    mask = torch.ones(ACTION_SIZE, device=device)
+    mask[x] = 0
+    return mask.reshape(1, ACTION_SIZE).to(torch.bool)
 
-def one_hot(x, device):
-    out = torch.zeros(ACTION_SIZE, dtype=MODEL_DTYPE, device=device)
-    out[x] = 1
-    return out
-
-def mask_q(qs, mask):
-    return qs.masked_fill(mask, float(0))
-
-
+def adjust_model_state(x, model_state_shape):
+    # contiguous()          : reshapeをするため、reshape後の形状に対してメモリの並び替えをする
+    # to(dtype=MODEL_DTYPE) : 環境はメモリ効率を考えてlong型。モデルはfloat型での入力が必要であるため型変換
+    # detach().clone()      : ゲームのプレイ中に扱うstate, next_stateに参照が原因で影響を与えないように値コピー
+    return x.reshape(*model_state_shape).contiguous().to(dtype=MODEL_DTYPE).detach().clone()
 class ReplaySample(NamedTuple):
     state               : torch.Tensor
     action              : int
@@ -92,15 +92,3 @@ class ReplaySample(NamedTuple):
     next_state          : torch.Tensor
     next_legal_actions  : list[int]
     done                : bool
-    
-
-xs = [[0, 1], [3, 4]]
-mask = convert_one_hot_matrix(xs, "cuda")
-value = torch.arange(2*ACTION_SIZE, device="cuda") + 1
-value = value.reshape(-1, ACTION_SIZE)
-
-masked = value.masked_fill(mask, float(0))
-print(masked)
-# print(out)
-# print(out.dtype)
-# print(out.device)

@@ -106,16 +106,7 @@ class Othello:
 
         self.agent_state = next_state
         
-        data = ReplaySample(
-            state=state,
-            action=action,
-            reward=reward,
-            legal_actions=legal_actions,
-            next_state=next_state,
-            next_legal_actions=next_legal_actions,
-            done=done
-        )
-        return next_state, reward, next_legal_actions, current_player, done
+        return state, action, reward, legal_actions, next_state, next_legal_actions, current_player, done
     
     def compute_legal_actions(self, state):
         blank_actions = self._get_blank_actions(state)
