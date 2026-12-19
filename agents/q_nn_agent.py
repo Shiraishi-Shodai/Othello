@@ -83,9 +83,9 @@ class QNNAgent(Agent):
         return states, actions, rewards, mask, next_states, next_mask, done
         
     def update(self, replay_sample):
+        self.add(replay_sample)
         if len(self.buffer) < self.buffer_size:
-            self.add(replay_sample)
-            return
+            return None
         
         states, actions, rewards, mask, next_states, next_mask, done = self.get_batch()
         
@@ -93,6 +93,8 @@ class QNNAgent(Agent):
         qs = self.qnet(states)
         qs = qs.masked_fill(mask, float(0))
         qs = qs[:, actions]
+        # 今の状態におけるQ値を取得
+        q  = qs[-1]
         
         # next_stateに対するQ値の計算
         next_qs = self.qnet(next_states)
@@ -102,7 +104,8 @@ class QNNAgent(Agent):
         # torch.bool → torch.float32
         done = done.to(dtype=MODEL_DTYPE)
         # ゲーム終了した次の状態における行動価値はいつも0となるように(done - 1)を計算
-        target = rewards + (done - 1) * self.gamma * next_max_q
+        # オセロは次の状態は相手視点になるためrewardから次のステップの行動価値を引く
+        target = rewards - (done - 1) * self.gamma * next_max_q
         
         # 前回までの勾配グラフをリセット
         self.optimizer.zero_grad()
@@ -112,6 +115,8 @@ class QNNAgent(Agent):
         loss.backward()
         # パラメータ更新
         self.optimizer.step()
+        
+        return q.item(), loss.item()
     
     def save(self, save_weight_path):
         save_file(self.qnet.state_dict(), save_weight_path)

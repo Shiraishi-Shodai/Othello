@@ -84,6 +84,7 @@ def adjust_model_state(x, model_state_shape):
     # to(dtype=MODEL_DTYPE) : 環境はメモリ効率を考えてlong型。モデルはfloat型での入力が必要であるため型変換
     # detach().clone()      : ゲームのプレイ中に扱うstate, next_stateに参照が原因で影響を与えないように値コピー
     return x.reshape(*model_state_shape).contiguous().to(dtype=MODEL_DTYPE).detach().clone()
+
 class ReplaySample(NamedTuple):
     state               : torch.Tensor
     action              : int

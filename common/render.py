@@ -620,3 +620,29 @@ def render_q(
     )
 
     plt.show()
+
+
+def plot_nn():
+    epoch = torch.arange(100).tolist()
+    action_value = torch.arange(300, 400) + torch.randn(100,)
+    action_value = action_value.tolist()
+    loss  = (torch.arange(100, 200) * -1) + torch.randn(100,)
+    loss  = loss.tolist()
+    
+    fig, ax = plt.subplots(1, 2, figsize=(8, 5))
+
+    ax[0].plot(epoch, action_value, marker=".", color="blue")
+    ax[0].set_title("Average Q on QNN")
+    ax[0].set_ylabel("Average Action Value(Q)")
+    ax[0].set_xlabel("Training Epochs")
+    ax[0].set_xticks(np.arange(0, len(epoch) + 1, 10))
+    ax[0].set_yticks(np.linspace(min(action_value), max(action_value), 10))
+    
+    ax[1].plot(epoch, loss, marker=".", color="blue")
+    ax[1].set_title("Loss Q on QNN")
+    ax[1].set_ylabel("loss")
+    ax[1].set_xlabel("Training Epochs")
+    ax[1].set_xticks(np.arange(0, len(epoch) + 1, 10))
+    ax[1].set_yticks(np.linspace(min(loss), max(loss), 10))
+
+    plt.show()
