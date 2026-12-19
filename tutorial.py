@@ -1,13 +1,7 @@
-import numpy as np
-import torch
-from common.utils import get_device
-from common.constants import *
+from collections import deque
+from itertools import islice
 
-device = get_device()
-a = torch.arange(24, device=device, dtype=torch.long).reshape(2, 3, 4)
-b = torch.flip(a, dims=[0]).detach().clone()
-
-b[0, 0, 0] = 100
-
-print(a)
-print(b)
+a = deque([1, 2, 3])
+b = a
+print(a, type(a))
+print(b, type(b))

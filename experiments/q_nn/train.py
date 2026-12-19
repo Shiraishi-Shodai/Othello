@@ -6,32 +6,46 @@ from common.constants import *
 from common.utils import *
 from tqdm import tqdm
 from matplotlib import pyplot as plt
-
+from common.eval import *
 
 def main():
     
-    # 共通変数
+    # ========= 共通利用 =========
     device           = get_device()
-    epochs           = 10
+    epochs           = 100
     episodes         = 10
     save_weight_path = rf"{os.path.dirname(__file__)}\q_net_state_dict.safetensors"
-    history          = {
+
+    # ========= メトリクス =========
+    # Average Max Q	: モデルがどの行動に対して価値が高いと評価しているか
+    # TD Loss	    : モデルが自分の作った教師信号にどれだけ適合しているか
+    # Win Rate	    : 実際にどれだけ強い行動を選択できているか
+    history : dict[str, list]        = {
         "epoch_average_action_value" : [],
-        "epoch_loss"                 : []
+        "epoch_average_loss"                 : []
     }
     
-    # エージェントハイパーパラメータ
+    # ========= エージェントハイパーパラメータ =========
     gamma = 0.9
     alpha = 0.1
     epsilon = 0.1
     buffer_size = 100
-    batch_size = 32
+    batch_size = buffer_size # 経験再生を使用しないため
     input_size = BOARD_SIZE*BOARD_SIZE*2
     q_net_dim = (input_size, 100, ACTION_SIZE)
     model_state_shape = (-1, input_size)
     
-    # インスタンス
-    env   = Othello(device=device)
+    # ========= 検証準備 =========
+    # Average Max Q	: モデルがどの行動に対して価値が高いと評価しているか
+    # TD Loss	    : モデルが自分の作った教師信号にどれだけ適合しているか
+    # Win Rate	    : 実際にどれだけ強い行動を選択できているか
+    evaluation_datafile = r"data/evaluation/random_agent_100_episodes.safetensors"
+    evaluation_dataset  = load_evaluate_dataset(evaluation_datafile, device=device)
+    evaluation_state    = adjust_model_state(evaluation_dataset["states"], model_state_shape)
+    evaluation_masks    = evaluation_dataset["masks"]
+    
+    # ========= メインオブジェクト =========
+    env   = Othello(device="cpu")
     agent = QNNAgent(
         gamma=gamma,
         alpha=alpha,
@@ -45,20 +59,20 @@ def main():
     for epoch in tqdm(range(epochs),
                       "Training now!"):
         
-        episode_action_value = 0
-        episode_loss = 0
+        average_loss = 0
+        cnts         = 0
         
         for episode in range(episodes):
             
             state         = env.reset()
             legal_actions = env.compute_legal_actions(state)
-            agent.reset()
 
             while True:
 
-                action        = agent.get_action(adjust_model_state(state, model_state_shape), legal_actions)
+                action        = agent.get_action(adjust_model_state(state, model_state_shape).to(device=device), legal_actions)
                 state, action, reward, legal_actions, next_state, next_legal_actions, current_player, done = env.step(action, legal_actions)
-                            
+                
+                # 学習に使用するデータ(envでは全tensorをCPUで操作するため、modelようにGPU化)
                 replay_sample = ReplaySample(
                     state=adjust_model_state(state, model_state_shape),
                     action=action,
@@ -70,13 +84,13 @@ def main():
                 )
 
                 # 学習
-                metric = agent.update(replay_sample)
-                if metric is not None:
-                    q, loss = metric
-                
+                loss = agent.update(replay_sample)
+                if loss is not None:
+                    
                     # メトリクスの取得
-                    episode_action_value += (q - episode_action_value) / (episode + 1)
-                    episode_loss += (loss - episode_loss) / (episode + 1)
+                    loss = loss.item()
+                    cnts += 1
+                    average_loss += (loss - average_loss) / cnts
                 
                 if replay_sample.done:
                     break
@@ -84,29 +98,31 @@ def main():
                 state         = next_state
                 legal_actions = next_legal_actions
         
-        history["epoch_average_action_value"].append(episode_action_value)
-        history["epoch_loss"].append(episode_loss)
+        average_q = agent.evaluate_average_max_q(evaluation_state, evaluation_masks)
+        
+        history["epoch_average_action_value"].append(average_q)
+        history["epoch_average_loss"].append(average_loss)
         
     agent.save(save_weight_path)
 
     # 学習結果の描画
-    fig, ax = plt.subplots(1, 2, figsize=(8, 5))
+    fig, ax = plt.subplots(1, 2, figsize=(12, 5))
 
-    ax[0].plot(epoch, history["epoch_average_action_value"], marker=".", color="blue")
+    ax[0].plot(np.arange(epochs), history["epoch_average_action_value"], marker=".", color="blue")
     ax[0].set_title("Average Q on QNN")
     ax[0].set_ylabel("Average Action Value(Q)")
     ax[0].set_xlabel("Training Epochs")
-    ax[0].set_xticks(np.arange(0, len(epoch) + 1, len(history["epoch_average_action_value"])))
+    ax[0].set_xticks(np.arange(0, epochs + 1, len(history["epoch_average_action_value"])))
     ax[0].set_yticks(np.linspace(min(history["epoch_average_action_value"]), max(history["epoch_average_action_value"]), 10))
     
-    ax[1].plot(epoch, history["epoch_loss"], marker=".", color="blue")
+    ax[1].plot(np.arange(epochs), history["epoch_average_loss"], marker=".", color="blue")
     ax[1].set_title("Loss Q on QNN")
     ax[1].set_ylabel("loss")
     ax[1].set_xlabel("Training Epochs")
-    ax[1].set_xticks(np.arange(0, len(epoch) + 1, len(history["epoch_loss"])))
-    ax[1].set_yticks(np.linspace(min(history["epoch_loss"]), max(history["epoch_loss"]), 10))
+    ax[1].set_xticks(np.arange(0, epochs + 1, len(history["epoch_average_loss"])))
+    ax[1].set_yticks(np.linspace(min(history["epoch_average_loss"]), max(history["epoch_average_loss"]), 10))
     
-    fig.savefig("Training result.png")
+    fig.savefig(fr"{os.path.dirname(__file__)}\training _result.png")
     
 if __name__ == "__main__":
     main()
