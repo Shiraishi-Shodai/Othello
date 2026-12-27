@@ -79,6 +79,16 @@ def make_mask(x, device):
     mask[x] = 0
     return mask.reshape(1, ACTION_SIZE).to(torch.bool)
 
+def make_mask_matrix(legal_actions_batch, device):
+    # パフォーマンス改善対応
+    sample_len = len(legal_actions_batch)
+    masks = torch.ones((sample_len, ACTION_SIZE), device=device)
+    
+    for i, legal_actions in enumerate(legal_actions_batch):
+        masks[i, legal_actions] = 0
+            
+    return masks.to(torch.bool)
+
 def adjust_model_state(x, model_state_shape):
     # contiguous()          : reshapeをするため、reshape後の形状に対してメモリの並び替えをする
     # to(dtype=MODEL_DTYPE) : 環境はメモリ効率を考えてlong型。モデルはfloat型での入力が必要であるため型変換

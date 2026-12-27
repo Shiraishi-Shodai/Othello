@@ -1,4 +1,5 @@
 from typing import Protocol
+import torch
 
 """Protocolについて
 """
@@ -6,7 +7,7 @@ from typing import Protocol
 class Agent(Protocol):
     """行動選択"""
 
-    def get_action(self, state, legal_actions) -> int:
+    def get_action(self, state : torch.Tensor, legal_actions : list[int]) -> int:
         pass
     
 

@@ -87,8 +87,11 @@ class QNNAgent(Agent):
         done         = torch.tensor([sample.done for sample in samples], device=self.device)
         
         # Q値をマスクするためにQ行列と同じ形状のone-hot行列に変換したマスクを作る
-        masks         = torch.cat([make_mask(sample.legal_actions, device=self.device) for sample in samples], dim=0)
-        next_masks    = torch.cat([make_mask(sample.next_legal_actions, device=self.device) for sample in samples], dim=0)
+        # masks         = torch.cat([make_mask(sample.legal_actions, device=self.device) for sample in samples], dim=0)
+        # next_masks    = torch.cat([make_mask(sample.next_legal_actions, device=self.device) for sample in samples], dim=0)
+
+        masks         = make_mask_matrix([sample.legal_actions for sample in samples], device=self.device)
+        next_masks    = make_mask_matrix([sample.next_legal_actions for sample in samples], device=self.device)
         
         return states, actions, rewards, masks, next_states, next_masks, done
         

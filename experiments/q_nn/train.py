@@ -7,14 +7,21 @@ from common.utils import *
 from tqdm import tqdm
 from matplotlib import pyplot as plt
 from common.eval import *
+from datetime import datetime
+from pathlib import Path
 
 def main():
     
+    # ========= 出力先ディレクトリの生成 =========
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_path = Path(fr"{os.path.dirname(__file__)}/{timestamp}")
+    output_path.mkdir(exist_ok=True)
+    
     # ========= 共通利用 =========
     device           = get_device()
-    epochs           = 100
+    epochs           = 3
     episodes         = 10
-    save_weight_path = rf"{os.path.dirname(__file__)}\q_net_state_dict.safetensors"
+    save_weight_path = rf"{output_path}\q_net_state_dict.safetensors"
 
     # ========= メトリクス =========
     # Average Max Q	: モデルがどの行動に対して価値が高いと評価しているか
@@ -55,6 +62,8 @@ def main():
         q_net_dim=q_net_dim,
         device=device
     )
+    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     
     for epoch in tqdm(range(epochs),
                       "Training now!"):
@@ -122,7 +131,7 @@ def main():
     ax[1].set_xticks(np.arange(0, epochs + 1, len(history["epoch_average_loss"])))
     ax[1].set_yticks(np.linspace(min(history["epoch_average_loss"]), max(history["epoch_average_loss"]), 10))
     
-    fig.savefig(fr"{os.path.dirname(__file__)}\training _result.png")
+    fig.savefig(fr"{output_path}\training_result.png")
     
 if __name__ == "__main__":
     main()
