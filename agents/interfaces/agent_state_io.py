@@ -4,7 +4,7 @@ from typing import Protocol
 from schemas.experiment import Experiment
 from agents.interfaces.agent import Agent
 
-class TrainableAgent(Agent, Protocol):
+class AgentStateIO(Agent, Protocol):
     def save(self, path : str) -> None:
         ...
         
