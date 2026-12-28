@@ -7,6 +7,7 @@ from common.constants import *
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.cm import ScalarMappable
 from decimal import Decimal, ROUND_DOWN
+import torch
 
 def render_v(state, V, cnts, current_player):
     """
@@ -18,8 +19,8 @@ def render_v(state, V, cnts, current_player):
     """
     state_key = convert_state_key(state)
     board = state[0] - state[1]
-    agent_cells = np.sum(state[0]).item()
-    opponent_cells = np.sum(state[1]).item()
+    agent_cells = torch.sum(state[0]).item()
+    opponent_cells = torch.sum(state[1]).item()
 
     # 盤面の上側に表示する2段分のテキスト
     upper_line1 = f"Agent: {"BLACK" if current_player == BLACK else 'WHITE'}"

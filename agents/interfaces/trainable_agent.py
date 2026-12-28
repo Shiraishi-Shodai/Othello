@@ -6,6 +6,7 @@ from agents.interfaces.agent import Agent
 from schemas.metrics import Metrics
 
 class TrainableAgent(Agent, Protocol):
+        
     def observe(self, experiment : Experiment) -> None:
         ...
         

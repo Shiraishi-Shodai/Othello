@@ -12,7 +12,20 @@ def position2id(position):
     action_row, action_col = position
     return action_row * BOARD_SIZE + action_col
 
-def convert_state_key(state):
+# def convert_state_key(state):
+#     if state.dtype != BOARD_DTYPE:
+#         raise ValueError(f"dtypeが異なります。dtype : {state.dtype}")
+    
+#     if state.shape != (2, BOARD_SIZE, BOARD_SIZE):
+#         raise ValueError(f"shapeが異なります。shape : {state.shape}")
+    
+#     return convert2npbytes(state)
+    
+# def convert2npbytes(original):
+#     # メモリ配置がスライスや転置等でずれていた場合は隣り合うように変換する
+#     return np.ascontiguousarray(original, dtype=BOARD_DTYPE).tobytes()
+
+def convert_state_key(state : torch.Tensor) -> bytes:
     if state.dtype != BOARD_DTYPE:
         raise ValueError(f"dtypeが異なります。dtype : {state.dtype}")
     
@@ -20,10 +33,10 @@ def convert_state_key(state):
         raise ValueError(f"shapeが異なります。shape : {state.shape}")
     
     return convert2npbytes(state)
-    
-def convert2npbytes(original):
+
+def convert2npbytes(original : torch.Tensor):
     # メモリ配置がスライスや転置等でずれていた場合は隣り合うように変換する
-    return np.ascontiguousarray(original, dtype=BOARD_DTYPE).tobytes()
+    return np.ascontiguousarray(original.detach().cpu().numpy(), dtype=BOARD_DTYPE_NUMPY).tobytes()
 
 
 def valid_gamma(gamma):

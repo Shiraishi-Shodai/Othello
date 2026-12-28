@@ -1,6 +1,7 @@
 import torch
 from common.constants import *
 from common.utils import *
+from schemas.experiment import Experiment
 
 class Othello:
     DIRECTIONS = [
@@ -106,7 +107,16 @@ class Othello:
 
         self.agent_state = next_state
         
-        return state, action, reward, legal_actions, next_state, next_legal_actions, current_player, done
+        return Experiment(
+            state=state,
+            action=action,
+            reward=reward,
+            legal_actions=legal_actions,
+            next_state=next_state,
+            next_legal_actions=next_legal_actions,
+            current_player=current_player,
+            done=done
+            ) 
     
     def compute_legal_actions(self, state):
         blank_actions = self._get_blank_actions(state)
