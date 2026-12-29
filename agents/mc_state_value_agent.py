@@ -7,13 +7,13 @@ from agents.abstracts.mc_agent import MCAgent
 
 class McStateValueAgent(MCAgent):
     
-    def __init__(self, gamma : float, alpha : float, epsilon : float | None, train_mode : bool):
+    def __init__(self, gamma : float, alpha : float, epsilon : float, train_mode : bool):
         super().__init__(gamma, alpha, epsilon, train_mode)
         self.V     : dict[bytes, float]  = defaultdict(float)
         self.cnts  : dict[bytes, int]  = defaultdict(int)
 
     def get_action(self, state : torch.Tensor, legal_actions : list[int]):
-        state_key        = self.convert_state_key(state)
+        state_key        = convert_state_key(state)
         if state_key not in self.pi:
             self.pi[state_key] = self.init_action_probs(legal_actions)
 
@@ -26,9 +26,9 @@ class McStateValueAgent(MCAgent):
         if not self.train_mode:
             return
         
-        G = 0
+        G : float = 0
         for experiment in reversed(self.memory):
-            state_key = self.convert_state_key(experiment.state)
+            state_key = convert_state_key(experiment.state)
             self.cnts[state_key] += 1
-            target = experiment.reward - self.gamma * G
-            self.V[state_key] += self.alpha * (target - self.V[state_key])
+            G = experiment.reward - self.gamma * G
+            self.V[state_key] += self.alpha * (G - self.V[state_key])

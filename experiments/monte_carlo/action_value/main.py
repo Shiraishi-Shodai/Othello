@@ -1,45 +1,49 @@
 import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), "../../../"))
-from envs.othello_numpy import Othello
+from envs.othello import Othello
 from agents.mc_action_value_agent import McActionValueAgent
 from common.render import *
 from tqdm import tqdm
+from schemas.experiment import Experiment
 
 def main():
     gamma = 0.9
     alpha = 0.1
     epsilon = 0.7
-    episodes = 10000
+    train_mode = False
+    episodes = 10
 
-    env = Othello()
+    env = Othello(device="cpu")
     agent = McActionValueAgent(
         gamma=gamma,
         alpha=alpha,
-        epsilon=epsilon
+        epsilon=epsilon,
+        train_mode=train_mode
     )
     
-    save_weight_path = rf"{os.path.dirname(__file__)}\policy.pkl"
+    path = rf"{os.path.dirname(__file__)}\policy.pkl"
     
     for episode in tqdm(
                     range(episodes),
                     desc=f"Game playing! episodes: {episodes}"):
         state = env.reset()
-        agent.reset()
-        
+                
         while True:
             legal_actions = env.compute_legal_actions(state)
             action = agent.get_action(state, legal_actions)
-            next_state, reward, done, current_player = env.step(action, legal_actions)
-            agent.add(state, action, reward, current_player, legal_actions)
+            experiment : Experiment = env.step(action, legal_actions)
+            agent.observe(experiment)
+            agent.learn()
 
-            if done:
-                agent.update()
+            if experiment.done:
+                agent.end_episode()
                 break
             
-            state = next_state
+            state = experiment.next_state
     
-    agent.save(save_weight_path)
+    agent.save(path)
     
+    print(len(agent.Q))
     # for data in agent.memory:
     #     state, action, reward, current_player, legal_actions = data
     #     render_q(

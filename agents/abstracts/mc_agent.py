@@ -8,7 +8,7 @@ import torch
 import numpy as np
 
 class MCAgent(PiAgent, ABC):
-    def __init__(self, gamma : float, alpha : float, epsilon : float | None, train_mode : bool):
+    def __init__(self, gamma : float, alpha : float, epsilon : float, train_mode : bool):
         super().__init__(gamma, alpha, epsilon)
         self.train_mode : bool = train_mode
         self.memory     : list[Experiment] = []

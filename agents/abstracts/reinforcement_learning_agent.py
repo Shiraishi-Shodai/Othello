@@ -5,8 +5,8 @@ from abc import ABC
 
 class ReinforcementLearningAgent(TrainableAgent, ABC):
     
-    def __init__(self, gamma : float, alpha : float, epsilon : float | None):
+    def __init__(self, gamma : float, alpha : float, epsilon : float):
         super().__init__()
         self.gamma   : float = gamma
         self.alpha   : float = alpha
-        self.epsilon : float | None = epsilon
+        self.epsilon : float = epsilon
