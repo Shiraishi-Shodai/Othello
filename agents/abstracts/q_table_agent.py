@@ -8,6 +8,7 @@ from collections import defaultdict
 class QTableAgent(ReinforcementLearningAgent, AgentStateIO, ABC):
     
     def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.Q       : dict[tuple[bytes, int], float] = defaultdict(float)
     
     def greedy_probs(self, state_key : bytes,  Q : dict[tuple[bytes, int], float], legal_actions : list[int], epsilon: float) -> dict[int, float]:

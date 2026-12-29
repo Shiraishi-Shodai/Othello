@@ -11,7 +11,7 @@ def main():
     alpha = 0.1
     epsilon = 0.7
     train_mode = False
-    episodes = 10
+    episodes = 100
 
     env = Othello(device="cpu")
     agent = McActionValueAgent(
@@ -20,7 +20,7 @@ def main():
         epsilon=epsilon,
         train_mode=train_mode
     )
-    
+        
     path = rf"{os.path.dirname(__file__)}\policy.pkl"
     
     for episode in tqdm(
