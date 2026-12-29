@@ -9,6 +9,9 @@ from matplotlib import pyplot as plt
 from common.eval import *
 from datetime import datetime
 from pathlib import Path
+from models.mlp import MLP
+from schemas.metrics import Metrics
+from schemas.experiment import Experiment
 
 def main():
     
@@ -21,7 +24,7 @@ def main():
     device           = get_device()
     epochs           = 3
     episodes         = 10
-    save_weight_path = rf"{output_path}\q_net_state_dict.safetensors"
+    path = rf"{output_path}\q_net_state_dict.safetensors"
 
     # ========= メトリクス =========
     # Average Max Q	: モデルがどの行動に対して価値が高いと評価しているか
@@ -59,8 +62,8 @@ def main():
         epsilon=epsilon,
         buffer_size=buffer_size,
         batch_size=batch_size,
-        q_net_dim=q_net_dim,
-        device=device
+        device=device,
+        model=MLP(q_net_dim, device=device)
     )
     
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -68,8 +71,8 @@ def main():
     for epoch in tqdm(range(epochs),
                       "Training now!"):
         
-        average_loss = 0
-        cnts         = 0
+        average_loss : float = 0
+        cnts         : int   = 0
         
         for episode in range(episodes):
             
@@ -79,40 +82,30 @@ def main():
             while True:
 
                 action        = agent.get_action(adjust_model_state(state, model_state_shape).to(device=device), legal_actions)
-                state, action, reward, legal_actions, next_state, next_legal_actions, current_player, done = env.step(action, legal_actions)
-                
-                # 学習に使用するデータ(envでは全tensorをCPUで操作するため、modelようにGPU化)
-                replay_sample = ReplaySample(
-                    state=adjust_model_state(state, model_state_shape),
-                    action=action,
-                    reward=reward,
-                    legal_actions=legal_actions,
-                    next_state=adjust_model_state(next_state, model_state_shape),
-                    next_legal_actions=next_legal_actions,
-                    done=done
-                )
-
+                experiment : Experiment = env.step(action, legal_actions)
+        
+                agent.observe(experiment)
                 # 学習
-                loss = agent.update(replay_sample)
-                if loss is not None:
+                metrics : Metrics | None = agent.learn()
+                if isinstance(metrics, Metrics):
                     
                     # メトリクスの取得
-                    loss = loss.item()
+                    loss = metrics.loss
                     cnts += 1
                     average_loss += (loss - average_loss) / cnts
                 
-                if replay_sample.done:
+                if experiment.done:
                     break
                 
-                state         = next_state
-                legal_actions = next_legal_actions
+                state         = experiment.next_state
+                legal_actions = experiment.next_legal_actions
         
         average_q = agent.evaluate_average_max_q(evaluation_state, evaluation_masks)
         
         history["epoch_average_action_value"].append(average_q)
         history["epoch_average_loss"].append(average_loss)
         
-    agent.save(save_weight_path)
+    agent.save(path)
 
     # 学習結果の描画
     fig, ax = plt.subplots(1, 2, figsize=(12, 5))
