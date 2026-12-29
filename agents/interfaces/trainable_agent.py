@@ -4,8 +4,9 @@ from typing import Protocol
 from schemas.experiment import Experiment
 from agents.interfaces.agent import Agent
 from schemas.metrics import Metrics
+from agents.interfaces.agent_state_io import AgentStateIO
 
-class TrainableAgent(Agent, Protocol):
+class TrainableAgent(AgentStateIO, Protocol):
         
     def observe(self, experiment : Experiment) -> None:
         ...
