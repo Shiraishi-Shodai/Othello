@@ -21,8 +21,8 @@ class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
                     alpha       : float          =0.01, 
                     epsilon     : float          =0.1,
                     buffer_size : int            =10000,
+                    device      : torch.device   = torch.device("cuda"),
                     batch_size  : int            =32,
-                    device      : str            ="cuda",
                     model       : torch.nn.Module=MLP()):
         super().__init__(gamma, alpha, epsilon)
         self.gamma       = gamma
@@ -62,10 +62,14 @@ class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
         samples      = self.buffer
         model_state_shape = (-1, next(self.qnet.parameters()).shape[1])
         
-        # 学習に使用するデータ(envでは全tensorをCPUで操作するため、modelようにGPU化)
         # 状態は形状が1次元またはそれ以上の形状として扱う可能性があるため柔軟に対応できるstackを使用
-        states       = torch.cat([adjust_model_state(sample.state, model_state_shape) for sample in samples], dim=0).to(device=self.device)
-        next_states  = torch.cat([adjust_model_state(sample.next_state, model_state_shape) for sample in samples], dim=0).to(device=self.device)
+        states       = torch.cat([sample.state.reshape(*model_state_shape) for sample in samples], dim=0)
+        next_states  = torch.cat([sample.next_state.reshape(*model_state_shape) for sample in samples], dim=0)
+        
+        # 学習に使用するデータ(envでは全tensorをCPUで操作するため、modelようにGPU化)
+        # CPU→GPUへのデータ転送によるオーバーヘッドを考量してバッチ単位でdeviceの設定を行う
+        states = states.to(dtype=MODEL_DTYPE, device=self.device)
+        next_states = next_states.to(dtype=MODEL_DTYPE, device=self.device)
         
         # action, reward, doneはスカラ値であることは変わらないためTensor配列とする
         actions      = torch.tensor([sample.action for sample in samples], device=self.device)
@@ -110,7 +114,7 @@ class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
         # パラメータ更新
         self.optimizer.step()
         
-        return Metrics(loss=loss.item())
+        return Metrics(loss=loss)
 
     def train(self):
         self.qnet.train()
@@ -122,15 +126,15 @@ class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
         pass
     
     @torch.inference_mode()
-    def evaluate_average_max_q(self, states, masks) -> float:
+    def evaluate_average_max_q(self, states, masks) -> torch.Tensor:
         self.eval()
 
         qs = self.forward(self.qnet, states, masks)
         max_qs = torch.max(qs, dim=-1).values
-        mean_max_q = torch.mean(max_qs).item()
+        average_q = torch.mean(max_qs)
 
         self.train()
-        return mean_max_q
+        return average_q
     
     def save(self, path):
         save_file(self.qnet.state_dict(), path)

@@ -14,6 +14,8 @@ from schemas.metrics import Metrics
 from schemas.experiment import Experiment
 import mlflow
 import time
+from common.reproducibility import seed_everything
+from datetime import datetime
 
 def main():
     """MLFlowを使って実行条件ごとの処理時間を比較できるようにしたい
@@ -27,19 +29,22 @@ def main():
        - CPU使用率の圧迫
        
     """
+    # ========= 乱数数列の固定 =========
+    seed_everything(seed=42)
     
     # ========= 共通利用 =========
     device   = get_device()
     episodes = 30
+    path = Path(fr"{os.path.dirname(__file__)}/q_net_state_dict_{datetime.now().strftime("%Y%m%d_%H%M%S")}.safetensors")
 
     # ========= メトリクス =========
     # Average Max Q	: モデルがどの行動に対して価値が高いと評価しているか
     # TD Loss	    : モデルが自分の作った教師信号にどれだけ適合しているか
     # Win Rate	    : 実際にどれだけ強い行動を選択できているか
-    history : dict[str, list]        = {
-        "epoch_average_action_value" : [],
-        "epoch_average_loss"                 : []
-    }
+    # history : dict[str, list]        = {
+    #     "epoch_average_action_value" : [],
+    #     "epoch_average_loss"                 : []
+    # }
     
     # ========= エージェントハイパーパラメータ =========
     gamma = 0.9
@@ -57,7 +62,7 @@ def main():
     # Win Rate	    : 実際にどれだけ強い行動を選択できているか
     evaluation_datafile = r"data/evaluation/random_agent_100_episodes.safetensors"
     evaluation_dataset  = load_evaluate_dataset(evaluation_datafile, device=device)
-    evaluation_state    = adjust_model_state(evaluation_dataset["states"], model_state_shape)
+    evaluation_state    = adjust_model_state(evaluation_dataset["states"], model_state_shape, device=device)
     evaluation_masks    = evaluation_dataset["masks"]
     
     # ========= メインオブジェクト =========
@@ -74,13 +79,13 @@ def main():
 
     # ========= パフォーマンス測定対象条件 =========
     performance_conditions : dict[str, list[int]] = {
-        "epochs" : [1],
+        "epochs" : [10],
     }
     
     # ========= MLFlow設定 =========
-    mlflow.set_experiment("QNN-performance-some-epochs")
+    mlflow.set_experiment("QNN-performance-10epochs-adjust_model_stateを変更")
     
-    for condition_epochs in tqdm(performance_conditions["epochs"]):
+    for condition_epochs in performance_conditions["epochs"]:
         # 実験条件ごとに以下を初期化
         agent = QNNAgent(
             gamma=gamma,
@@ -92,69 +97,60 @@ def main():
             model=MLP(q_net_dim, device=device)
         )
         
-        history["epoch_average_action_value"].clear()
-        history["epoch_average_loss"].clear()
-        
-        with mlflow.start_run(run_name="epoch{condition_epochs}-QNN"):
-            
-            for epoch in range(condition_epochs):
-                    mlflow.log_params({
-                        "epochs" : condition_epochs,
-                        "episodes" : episodes,
-                        "batch_size" : batch_size,
-                        "q_net_dim" : q_net_dim
-                    })
+        for epoch in tqdm(range(condition_epochs)):
+            with mlflow.start_run(run_name=f"epoch{epoch}-QNN"):
+                mlflow.log_params({
+                    "epochs" : condition_epochs,
+                    "episodes" : episodes,
+                    "batch_size" : batch_size,
+                    "q_net_dim" : q_net_dim
+                })
+                
+                average_loss : torch.Tensor = torch.tensor([0], device=device, dtype=MODEL_DTYPE)
+                average_q    : torch.Tensor = torch.tensor([0], device=device, dtype=MODEL_DTYPE)
+                cnts         : int   = 0
+                episode_time : float = 0
+                
+                for episode in range(episodes):
+                    start_episode_time = time.perf_counter()
                     
-                    average_loss : float = 0
-                    cnts         : int   = 0
-                    episode_time : float = 0
-                    episode_cnts : int   = 0
-                    record_cnts  : int   = 0
-                    
-                    for episode in range(episodes):
-                        start_episode_time = time.perf_counter()
+                    state         = env.reset()
+                    legal_actions = env.compute_legal_actions(state)
+                    while True:
+                        action        = agent.get_action(adjust_model_state(state, model_state_shape, device), legal_actions)
+                        experiment : Experiment = env.step(action, legal_actions)
+                
+                        agent.observe(experiment)
+                        # 学習
+                        metrics : Metrics | None = agent.learn()
+                        if isinstance(metrics, Metrics):
+                            
+                            # メトリクスの取得
+                            loss = metrics.loss.detach()
+                            cnts += 1
+                            average_loss += (loss - average_loss) / cnts
                         
-                        state         = env.reset()
-                        legal_actions = env.compute_legal_actions(state)
-                        while True:
-                            record_cnts += 1
-                            start_record_time = time.perf_counter()
-                            action        = agent.get_action(adjust_model_state(state, model_state_shape).to(device=device), legal_actions)
-                            experiment : Experiment = env.step(action, legal_actions)
+                        if experiment.done:
+                            break
+                        
+                        state         = experiment.next_state
+                        legal_actions = experiment.next_legal_actions
+                    episode_elapsed_time = time.perf_counter() - start_episode_time     
+                    episode_time += episode_elapsed_time
+                    mlflow.log_metric("one_episode_elapsed_time", episode_elapsed_time, step=episode)
                     
-                            agent.observe(experiment)
-                            # 学習
-                            metrics : Metrics | None = agent.learn()
-                            if isinstance(metrics, Metrics):
-                                
-                                # メトリクスの取得
-                                loss = metrics.loss
-                                cnts += 1
-                                average_loss += (loss - average_loss) / cnts
-                            
-                            record_elapsed_time = time.perf_counter() - start_record_time
-                            mlflow.log_metric("record_elapsed_time", record_elapsed_time, step=record_cnts)
-                            if experiment.done:
-                                break
-                            
-                            state         = experiment.next_state
-                            legal_actions = experiment.next_legal_actions
-                        episode_elapsed_time = time.perf_counter() - start_episode_time     
-                        episode_time += episode_elapsed_time
-                        episode_cnts += 1
-                        mlflow.log_metric("episode_elapsed_time", episode_elapsed_time, step=episode)
-                        mlflow.log_metric("episode_time", episode_time)
-                        mlflow.log_metric("episode_cnts", episode_cnts)
-                        mlflow.log_metric("episode_average_time", episode_time / episode_cnts, step=episode)
-            
-                    average_q = agent.evaluate_average_max_q(evaluation_state, evaluation_masks)
-                    
-                    history["epoch_average_action_value"].append(average_q)
-                    history["epoch_average_loss"].append(average_loss)
-                    
-                    mlflow.log_metric("epoch_average_action_value", average_q, step=epoch)
-                    mlflow.log_metric("epoch_average_loss", average_loss, step=epoch)
-                    
+                mlflow.log_metric("all_episode_time", episode_time, step=epoch)
+                mlflow.log_metric("all_episode_average_time", episode_time / episodes, step=epoch)
+        
+                eval_start_time = time.perf_counter()
+                average_q = agent.evaluate_average_max_q(evaluation_state, evaluation_masks).detach()
+                elapsed_eval_time = time.perf_counter() - eval_start_time
+                
+                mlflow.log_metric("eval_time", elapsed_eval_time, step=epoch)
+                mlflow.log_metric("epoch_average_action_value", average_q.item(), step=epoch)
+                mlflow.log_metric("epoch_average_loss", average_loss.item(), step=epoch)
+    
+    agent.save(path)
     
 if __name__ == "__main__":
     main()

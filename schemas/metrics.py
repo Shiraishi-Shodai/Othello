@@ -2,4 +2,4 @@ from typing import NamedTuple
 import torch
 
 class Metrics(NamedTuple):
-    loss                              : float
+    loss                              : torch.Tensor

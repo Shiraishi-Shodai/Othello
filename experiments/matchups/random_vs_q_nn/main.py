@@ -6,6 +6,7 @@ from agents.q_nn_agent import QNNAgent
 from common.constants import *
 from tqdm import tqdm
 from common.utils import *
+from models.mlp import MLP
 
 def main():
     device       = get_device()
@@ -27,16 +28,16 @@ def main():
         epsilon=epsilon,
         buffer_size=buffer_size,
         batch_size=batch_size,
-        q_net_dim=q_net_dim,
-        device=device
+        device=device,
+        model=MLP(q_net_dim, device=device)
     )
     
-    match_num    = 10
+    match_num    = 100
     agents       = [random_agent, q_nn_agent]
     result_dict  = dict.fromkeys(agents, 0)
     advance      = 0
     
-    q_nn_agent.load(r"experiments/q_nn/q_net_state_dict.safetensors")
+    q_nn_agent.load(r"experiments/q_nn/q_net_state_dict_20261231_222007.safetensors")
     
     for m in tqdm(range(match_num),
                   desc="matching nowz!"):
@@ -51,7 +52,7 @@ def main():
             
             # 行動選択
             if isinstance(agent, QNNAgent):
-                action        = agent.get_action(adjust_model_state(state, model_state_shape).to(device=device), legal_actions)
+                action        = agent.get_action(adjust_model_state(state, model_state_shape, device=device), legal_actions)
             else:
                 action        = agent.get_action(state, legal_actions)
 

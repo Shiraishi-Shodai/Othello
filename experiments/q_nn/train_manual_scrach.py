@@ -12,8 +12,11 @@ from pathlib import Path
 from models.mlp import MLP
 from schemas.metrics import Metrics
 from schemas.experiment import Experiment
+from common.reproducibility import seed_everything
 
 def main():
+    # ========= 乱数数列の固定 =========
+    seed_everything(seed=42)
     
     # ========= 出力先ディレクトリの生成 =========
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")

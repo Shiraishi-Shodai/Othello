@@ -81,15 +81,13 @@ def make_mask(x, device):
 def make_mask_matrix(legal_actions_batch, device):
     # パフォーマンス改善対応
     sample_len = len(legal_actions_batch)
-    masks = torch.ones((sample_len, ACTION_SIZE), device=device)
+    masks = torch.ones((sample_len, ACTION_SIZE))
     
     for i, legal_actions in enumerate(legal_actions_batch):
         masks[i, legal_actions] = 0
             
-    return masks.to(torch.bool)
+    return masks.to(dtype=torch.bool, device=device)
 
-def adjust_model_state(x, model_state_shape):
-    # contiguous()          : reshapeをするため、reshape後の形状に対してメモリの並び替えをする
+def adjust_model_state(x : torch.Tensor , model_state_shape : tuple , device : torch.device):
     # to(dtype=MODEL_DTYPE) : 環境はメモリ効率を考えてlong型。モデルはfloat型での入力が必要であるため型変換
-    # detach().clone()      : ゲームのプレイ中に扱うstate, next_stateに参照が原因で影響を与えないように値コピー
-    return x.reshape(*model_state_shape).contiguous().to(dtype=MODEL_DTYPE).detach().clone()
+    return x.reshape(*model_state_shape).to(dtype=MODEL_DTYPE, device=device)
