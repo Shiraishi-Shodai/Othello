@@ -1,29 +1,14 @@
-from collections import deque
-from itertools import islice
-import torch
-import numpy as np
-from common.utils import get_device, ReplaySample
-from collections import deque
+import random
 
-device = get_device()
-# x = torch.arange(3*5).reshape(3, 5)
-# legal_actions = [
-#     [1, 2],
-#     [0],
-#     [0, 1, 2]
-# ]
+random.seed(42)
 
-x = torch.tensor([
-    [10, 20, 30],
-    [40, 50, 60],
-    [70, 80, 90]
-])
+x1 = random.randint(1, 100)
 
-index = torch.tensor([
-    [0, 1, 0],
-    [2, 0, -1]
-])
+# random.seed(123)
+_ = random.randint(1, 100)
 
-result = torch.gather(x, dim=0, index=index)
+random.seed(42)
 
-print(result)
+x2 = random.randint(1, 100)
+
+print(x1, x2)
