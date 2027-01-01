@@ -182,9 +182,9 @@ class Othello:
         state_mask = state[0] - state[1]
         
         for direction_row, direction_col in Othello.DIRECTIONS:
-            flippable_positions = []
             next_row = action_row
             next_col = action_col
+            has_stolen_cell = False
             
             while True:
                 next_row += direction_row
@@ -202,11 +202,11 @@ class Othello:
                     break
                 
                 if next_cell == STOLEN_CELL:
-                    flippable_positions.append([next_row, next_col])
+                    has_stolen_cell = True
                     continue
                 
                 # 相手のマスを挟んだ先の自分のマス
-                if len(flippable_positions):
+                if next_cell == OWN_CELL and has_stolen_cell:
                     flippable = True
                 break
 
