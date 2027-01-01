@@ -14,6 +14,7 @@ from schemas.dqn_experiment import DQNExperiment
 import torch.nn as nn
 from typing import cast
 from schemas.metrics import Metrics
+import random
 
 class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
     def __init__(self,                        
@@ -39,9 +40,10 @@ class QNNAgent(ReinforcementLearningAgent, AgentStateIO):
     
     def get_action(self, state, legal_actions):
         if torch.randn(1,) < self.epsilon:
-            random_idx = torch.randint(low=0, high=len(legal_actions), size=(1,)).item()
+            # Tensorを生成する処理を省くためにrandomライブラリを使用
+            random_idx = random.randint(0, len(legal_actions) - 1)
             return legal_actions[random_idx]
-        
+
         mask  = make_mask(legal_actions, device=self.device)        
         qs    = self.forward(self.qnet, state, mask)
         max_q_action = torch.argmax(qs, dim=-1).item()

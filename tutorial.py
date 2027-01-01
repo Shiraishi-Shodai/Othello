@@ -1,3 +1,10 @@
-from datetime import datetime
+import torch
 
-print(datetime.now().strftime("%Y%m%d_%H%M%S"))
+a = torch.tensor([
+    [1, 0, 2],
+    [0, 3, 4]
+])
+
+b = a == 0
+c = b.flatten()
+print(torch.where(c))

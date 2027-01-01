@@ -78,29 +78,43 @@ def main():
     )
 
     # ========= パフォーマンス測定対象条件 =========
-    performance_conditions : dict[str, list[int]] = {
-        "epochs" : [10],
+    performance_conditions : dict[dict[str, list[int]]] = {
+        "exp1" : {
+            "epochs" : 10,
+            "buffer_size" : 32,
+            "batch_size" : 32
+        }
+        # "exp2" : {
+        #     "epochs" : 10,
+        #     "buffer_size" : 64,
+        #     "batch_size" : 64
+        # },
+        # "exp3" : {
+        #     "epochs" : 10,
+        #     "buffer_size" : 100,
+        #     "batch_size" : 100
+        # }
     }
     
     # ========= MLFlow設定 =========
-    mlflow.set_experiment("QNN-performance-10epochs-adjust_model_stateを変更")
+    mlflow.set_experiment(f"QNN-performance-{datetime.now().strftime("%Y%m%d_%H%M%S")}")
     
-    for condition_epochs in performance_conditions["epochs"]:
+    for exp in performance_conditions:
         # 実験条件ごとに以下を初期化
         agent = QNNAgent(
             gamma=gamma,
             alpha=alpha,
             epsilon=epsilon,
-            buffer_size=buffer_size,
-            batch_size=batch_size,
+            buffer_size=performance_conditions[exp]["buffer_size"],
+            batch_size=performance_conditions[exp]["batch_size"],
             device=device,
             model=MLP(q_net_dim, device=device)
         )
         
-        for epoch in tqdm(range(condition_epochs)):
-            with mlflow.start_run(run_name=f"epoch{epoch}-QNN"):
+        for epoch in tqdm(range(performance_conditions[exp]["epochs"])):
+            with mlflow.start_run(run_name=f"{exp}-epoch{performance_conditions[exp]["epochs"]}-batch_size{performance_conditions[exp]["batch_size"]}-QNN"):
                 mlflow.log_params({
-                    "epochs" : condition_epochs,
+                    "epochs" : performance_conditions[exp]["epochs"],
                     "episodes" : episodes,
                     "batch_size" : batch_size,
                     "q_net_dim" : q_net_dim

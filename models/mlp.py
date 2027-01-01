@@ -5,7 +5,7 @@ from common.constants import *
 
 class MLP(nn.Module):
     def __init__(self, dims : tuple =(PASS_ACTION*2, 150, ACTION_SIZE), 
-                       device : str ="cuda"
+                       device : torch.device = torch.device("cuda")
                        ):
         super().__init__()
         
