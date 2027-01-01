@@ -165,55 +165,55 @@ class Othello:
         blank_actions = torch.where(blank_actions)[0].tolist()
         return blank_actions
     
-    # def _is_flippable(self, state, action):
-    #     flippable_all_positions = self._calc_flippable_positions(state, action)
-    #     if len(flippable_all_positions):
-    #         return True
+    def _is_flippable(self, state, action):
+        flippable_all_positions = self._calc_flippable_positions(state, action)
+        if len(flippable_all_positions):
+            return True
         
-    #     return False
+        return False
 
-    def _is_flippable(self, state : torch.Tensor, action : int) -> bool:
-        flippable : bool = False
+    # def _is_flippable(self, state : torch.Tensor, action : int) -> bool:
+    #     flippable : bool = False
         
-        # ひっくり返せるマスのindexを取得する
-        action_row, action_col = id2position(action)
+    #     # ひっくり返せるマスのindexを取得する
+    #     action_row, action_col = id2position(action)
 
-        # 現在のプレイヤー視点を統一(自分のマスは1, 相手のマスは-1とする)
-        state_mask = state[0] - state[1]
+    #     # 現在のプレイヤー視点を統一(自分のマスは1, 相手のマスは-1とする)
+    #     state_mask = state[0] - state[1]
         
-        for direction_row, direction_col in Othello.DIRECTIONS:
-            next_row = action_row
-            next_col = action_col
-            has_stolen_cell = False
+    #     for direction_row, direction_col in Othello.DIRECTIONS:
+    #         next_row = action_row
+    #         next_col = action_col
+    #         has_stolen_cell = False
             
-            while True:
-                next_row += direction_row
-                next_col += direction_col
+    #         while True:
+    #             next_row += direction_row
+    #             next_col += direction_col
                 
-                if not self._validate_index(next_row, next_col):
-                    break
+    #             if not self._validate_index(next_row, next_col):
+    #                 break
 
-                next_cell = state_mask[next_row, next_col].item()
+    #             next_cell = state_mask[next_row, next_col].item()
 
-                if not (next_cell == BLANK_CELL or next_cell == STOLEN_CELL or next_cell == OWN_CELL):
-                    raise ValueError("不正な値が取得されました")
+    #             if next_cell not in (BLANK_CELL, STOLEN_CELL, OWN_CELL):
+    #                 raise ValueError("不正な値が取得されました")
                     
-                if next_cell == BLANK_CELL:
-                    break
+    #             if next_cell == BLANK_CELL:
+    #                 break
                 
-                if next_cell == STOLEN_CELL:
-                    has_stolen_cell = True
-                    continue
+    #             if next_cell == STOLEN_CELL:
+    #                 has_stolen_cell = True
+    #                 continue
                 
-                # 相手のマスを挟んだ先の自分のマス
-                if next_cell == OWN_CELL and has_stolen_cell:
-                    flippable = True
-                break
+    #             # 相手のマスを挟んだ先の自分のマス
+    #             if next_cell == OWN_CELL and has_stolen_cell:
+    #                 flippable = True
+    #             break
 
-            if flippable:
-                break
+    #         if flippable:
+    #             break
         
-        return flippable
+    #     return flippable
     
     def _calc_flippable_positions(self, state, action):
         # ひっくり返せるマスのindexを取得する
