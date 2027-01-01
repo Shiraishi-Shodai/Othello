@@ -24,16 +24,16 @@ class Othello:
         self.start_state[1, 3, 3] = OWN_CELL
         self.start_state[1, 4, 4] = OWN_CELL
         
-        self.agent_state = self.start_state.detach().clone()
+        self.agent_state = self.start_state.clone()
         self.current_player = BLACK
         
     def reset(self):
-        self.agent_state = self.start_state.detach().clone()
+        self.agent_state = self.start_state.clone()
         self.current_player = BLACK
         return self.agent_state
     
     def change_player(self, next_state):
-        next_state = torch.flip(next_state, dims=[0]).detach().clone()
+        next_state = torch.flip(next_state, dims=[0]).clone()
         self.current_player = 1 - self.current_player
         return next_state
         
@@ -135,7 +135,7 @@ class Othello:
         return legal_actions
     
     def flip(self, state, action):
-        next_state = state.detach().clone()
+        next_state = state.clone()
         # 反転可能な石がない
         flippable_all_positions = self._calc_flippable_positions(state, action)
         if not len(flippable_all_positions):
